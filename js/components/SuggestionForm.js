@@ -9,9 +9,29 @@ function SuggestionForm({ studentId, onSubmit, onBack }) {
     });
     const [isSubmitting, setIsSubmitting] = React.useState(false);
     const [charCount, setCharCount] = React.useState(0);
+    const [todaysCount, setTodaysCount] = React.useState(0);
+    
+    // Check daily limit when component mounts
+    React.useEffect(() => {
+        const checkDailyLimit = async () => {
+            if (studentId) {
+                const todaysSuggestions = await databaseService.getTodaysStudentSuggestions(studentId);
+                setTodaysCount(todaysSuggestions.length);
+            }
+        };
+        
+        checkDailyLimit();
+    }, [studentId]);
     
     const handleSubmit = async (e) => {
         e.preventDefault();
+        
+        // Check daily limit
+        if (studentId && todaysCount >= 2) {
+            notificationManager.show('You have reached your daily limit of 2 suggestions. Please try again tomorrow.', 'error');
+            return;
+        }
+        
         if (!formData.content.trim()) {
             notificationManager.show('Please enter your suggestion', 'error');
             return;
@@ -58,7 +78,7 @@ function SuggestionForm({ studentId, onSubmit, onBack }) {
                         WebkitTextFillColor: 'transparent',
                         backgroundClip: 'text'
                     } 
-                }, 'Submit Suggestion'),
+                }, 'Share Your Voice'),
                 React.createElement('p', { 
                     style: { 
                         color: 'var(--text-secondary)',
@@ -68,14 +88,28 @@ function SuggestionForm({ studentId, onSubmit, onBack }) {
                     studentId ? 
                         React.createElement(React.Fragment, null,
                             React.createElement('i', { className: 'fas fa-user-graduate', style: { marginRight: '0.5rem' } }),
-                            `Submitting as student: ${studentId}`
+                            'Submitting as student: ' + studentId
                         )
                     : 
                         React.createElement(React.Fragment, null,
                             React.createElement('i', { className: 'fas fa-user-secret', style: { marginRight: '0.5rem' } }),
-                            'Submitting anonymously'
+                            'Submitting anonymously - Your voice matters!'
                         )
-                )
+                ),
+
+                // Daily Limit Display
+                studentId && todaysCount > 0 && 
+                    React.createElement('div', { 
+                        className: 'badge',
+                        style: { 
+                            marginTop: '0.5rem',
+                            background: todaysCount >= 2 ? 'var(--gradient-secondary)' : 'var(--gradient-warning)',
+                            color: 'white'
+                        }
+                    },
+                        React.createElement('i', { className: 'fas fa-info-circle', style: { marginRight: '0.5rem' } }),
+                        'Daily suggestions: ' + todaysCount + '/2'
+                    )
             ),
             
             React.createElement('form', { onSubmit: handleSubmit },
@@ -91,7 +125,8 @@ function SuggestionForm({ studentId, onSubmit, onBack }) {
                         placeholder: 'What would you like to suggest or improve? Be as detailed as possible...',
                         required: true,
                         rows: 6,
-                        maxLength: 1000
+                        maxLength: 1000,
+                        disabled: studentId && todaysCount >= 2
                     }),
                     React.createElement('div', { 
                         style: { 
@@ -104,7 +139,7 @@ function SuggestionForm({ studentId, onSubmit, onBack }) {
                         } 
                     },
                         React.createElement('span', null,
-                            `${charCount}/1000 characters`
+                            charCount + '/1000 characters'
                         ),
                         charCount < 10 && 
                             React.createElement('span', { style: { color: 'var(--error-500)' } },
@@ -122,7 +157,8 @@ function SuggestionForm({ studentId, onSubmit, onBack }) {
                         React.createElement('select', {
                             value: formData.category,
                             onChange: (e) => handleChange('category', e.target.value),
-                            className: 'form-select'
+                            className: 'form-select',
+                            disabled: studentId && todaysCount >= 2
                         },
                             React.createElement('option', { value: 'general' }, '💡 General'),
                             React.createElement('option', { value: 'facilities' }, '🏢 Facilities'),
@@ -142,7 +178,8 @@ function SuggestionForm({ studentId, onSubmit, onBack }) {
                         React.createElement('select', {
                             value: formData.recipient,
                             onChange: (e) => handleChange('recipient', e.target.value),
-                            className: 'form-select'
+                            className: 'form-select',
+                            disabled: studentId && todaysCount >= 2
                         },
                             React.createElement('option', { value: 'administration' }, '👨‍💼 Administration'),
                             React.createElement('option', { value: 'principal' }, '👑 Principal'),
@@ -161,7 +198,8 @@ function SuggestionForm({ studentId, onSubmit, onBack }) {
                     React.createElement('select', {
                         value: formData.visibility,
                         onChange: (e) => handleChange('visibility', e.target.value),
-                        className: 'form-select'
+                        className: 'form-select',
+                        disabled: studentId && todaysCount >= 2
                     },
                         React.createElement('option', { value: 'private' }, '🔒 Private (Only you and admin can see)'),
                         React.createElement('option', { value: 'public' }, '🌍 Public (Visible to everyone)')
@@ -174,12 +212,13 @@ function SuggestionForm({ studentId, onSubmit, onBack }) {
                             display: 'flex', 
                             alignItems: 'center', 
                             gap: '0.75rem', 
-                            cursor: 'pointer',
+                            cursor: studentId && todaysCount >= 2 ? 'not-allowed' : 'pointer',
                             padding: '1rem',
                             background: formData.urgent ? 'rgba(239, 68, 68, 0.1)' : 'var(--bg-secondary)',
-                            border: `2px solid ${formData.urgent ? 'var(--error-500)' : 'var(--border-color)'}`,
+                            border: '2px solid ' + (formData.urgent ? 'var(--error-500)' : 'var(--border-color)'),
                             borderRadius: 'var(--radius-lg)',
-                            transition: 'var(--transition)'
+                            transition: 'var(--transition)',
+                            opacity: studentId && todaysCount >= 2 ? 0.6 : 1
                         }
                     },
                         React.createElement('input', {
@@ -190,7 +229,8 @@ function SuggestionForm({ studentId, onSubmit, onBack }) {
                                 width: '1.5rem', 
                                 height: '1.5rem',
                                 accentColor: 'var(--error-500)'
-                            }
+                            },
+                            disabled: studentId && todaysCount >= 2
                         }),
                         React.createElement('div', null,
                             React.createElement('div', { style: { fontWeight: 700, color: formData.urgent ? 'var(--error-500)' : 'var(--text-primary)' } },
@@ -203,13 +243,26 @@ function SuggestionForm({ studentId, onSubmit, onBack }) {
                         )
                     )
                 ),
+
+                // Daily Limit Warning
+                studentId && todaysCount >= 2 && 
+                    React.createElement('div', { 
+                        className: 'notification notification-warning',
+                        style: { 
+                            position: 'relative',
+                            marginBottom: '1.5rem'
+                        }
+                    },
+                        React.createElement('i', { className: 'fas fa-exclamation-triangle' }),
+                        'You have reached your daily limit of 2 suggestions. Please try again tomorrow.'
+                    ),
                 
                 React.createElement('div', { className: 'flex gap-4' },
                     React.createElement('button', {
                         type: 'submit',
                         className: 'btn btn-primary btn-lg',
                         style: { flex: 1 },
-                        disabled: isSubmitting || formData.content.length < 10
+                        disabled: isSubmitting || formData.content.length < 10 || (studentId && todaysCount >= 2)
                     }, 
                         isSubmitting ? 
                             React.createElement(React.Fragment, null,
@@ -229,7 +282,7 @@ function SuggestionForm({ studentId, onSubmit, onBack }) {
                         : 
                             React.createElement(React.Fragment, null,
                                 React.createElement('i', { className: 'fas fa-paper-plane', style: { marginRight: '0.5rem' } }),
-                                'Submit Suggestion'
+                                studentId && todaysCount >= 2 ? 'Daily Limit Reached' : 'Share Your Voice'
                             )
                     ),
                     

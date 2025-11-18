@@ -1,6 +1,23 @@
 // Student Dashboard Component
 function StudentDashboard({ studentId, suggestions, onPageChange, onUpvote }) {
-    const studentSuggestions = suggestions.filter(s => s.student_id === studentId);
+    const [sortOrder, setSortOrder] = React.useState('newest'); // 'newest', 'oldest', 'popular'
+    
+    // Sort suggestions based on sort order
+    const getSortedSuggestions = (suggestionsList) => {
+        let sorted = [...suggestionsList];
+        
+        switch (sortOrder) {
+            case 'popular':
+                return sorted.sort((a, b) => (b.upvotes || 0) - (a.upvotes || 0));
+            case 'oldest':
+                return sorted.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+            case 'newest':
+            default:
+                return sorted.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        }
+    };
+
+    const studentSuggestions = getSortedSuggestions(suggestions.filter(s => s.student_id === studentId));
     
     return React.createElement('div', { className: 'fade-in' },
         React.createElement('div', { className: 'container' },
@@ -17,7 +34,7 @@ function StudentDashboard({ studentId, suggestions, onPageChange, onUpvote }) {
                                 WebkitTextFillColor: 'transparent',
                                 backgroundClip: 'text'
                             } 
-                        }, 'My Dashboard'),
+                        }, 'My StudentVoice'),
                         React.createElement('p', { 
                             style: { 
                                 color: 'var(--text-secondary)',
@@ -28,7 +45,7 @@ function StudentDashboard({ studentId, suggestions, onPageChange, onUpvote }) {
                             } 
                         },
                             React.createElement('i', { className: 'fas fa-user-graduate' }),
-                            `Student ID: ${studentId}`
+                            'Student ID: ' + studentId
                         )
                     ),
                     
@@ -37,9 +54,25 @@ function StudentDashboard({ studentId, suggestions, onPageChange, onUpvote }) {
                         onClick: () => onPageChange('submit-suggestion')
                     }, 
                         React.createElement('i', { className: 'fas fa-plus', style: { marginRight: '0.5rem' } }),
-                        'New Suggestion'
+                        'Share Your Voice'
                     )
                 )
+            ),
+
+            // Sorting Controls
+            React.createElement('div', { className: 'flex gap-2 mb-6' },
+                React.createElement('button', {
+                    className: 'btn btn-sm ' + (sortOrder === 'newest' ? 'btn-primary' : 'btn-secondary'),
+                    onClick: () => setSortOrder('newest')
+                }, 'Newest'),
+                React.createElement('button', {
+                    className: 'btn btn-sm ' + (sortOrder === 'oldest' ? 'btn-primary' : 'btn-secondary'),
+                    onClick: () => setSortOrder('oldest')
+                }, 'Oldest'),
+                React.createElement('button', {
+                    className: 'btn btn-sm ' + (sortOrder === 'popular' ? 'btn-primary' : 'btn-secondary'),
+                    onClick: () => setSortOrder('popular')
+                }, 'Most Popular')
             ),
             
             studentSuggestions.length > 0 ? 
@@ -80,7 +113,7 @@ function StudentDashboard({ studentId, suggestions, onPageChange, onUpvote }) {
                             fontSize: '1.75rem',
                             fontWeight: '700'
                         } 
-                    }, 'No suggestions yet'),
+                    }, 'Your voice matters!'),
                     React.createElement('p', { 
                         style: { 
                             color: 'var(--text-muted)', 
@@ -89,13 +122,13 @@ function StudentDashboard({ studentId, suggestions, onPageChange, onUpvote }) {
                             maxWidth: '400px',
                             margin: '0 auto'
                         } 
-                    }, 'Start by submitting your first suggestion and make your voice heard!'),
+                    }, 'Start by sharing your first suggestion and make your voice heard in our community!'),
                     React.createElement('button', {
                         className: 'btn btn-primary btn-lg',
                         onClick: () => onPageChange('submit-suggestion')
                     }, 
                         React.createElement('i', { className: 'fas fa-rocket', style: { marginRight: '0.5rem' } }),
-                        'Submit Your First Suggestion'
+                        'Share Your First Suggestion'
                     )
                 )
         )

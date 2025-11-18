@@ -202,6 +202,64 @@ const databaseService = {
             throw new Error('Database not available');
         }
     },
+
+    async deleteSuggestion(id) {
+        // Always try Supabase first
+        if (supabase) {
+            try {
+                console.log('Deleting suggestion from Supabase...', id);
+                const { error } = await supabase
+                    .from('suggestions')
+                    .delete()
+                    .eq('id', id);
+                
+                if (error) throw error;
+                
+                console.log('Successfully deleted suggestion from Supabase');
+                return true;
+            } catch (error) {
+                console.error('Supabase error:', error);
+                notificationManager.show('Error deleting suggestion. Please try again.', 'error');
+                throw error;
+            }
+        } else {
+            console.error('Supabase client not available');
+            notificationManager.show('Database connection not available. Please try again.', 'error');
+            throw new Error('Database not available');
+        }
+    },
+
+    async getTodaysStudentSuggestions(studentId) {
+        // Always try Supabase first
+        if (supabase) {
+            try {
+                const startOfDay = new Date();
+                startOfDay.setHours(0, 0, 0, 0);
+                const endOfDay = new Date();
+                endOfDay.setHours(23, 59, 59, 999);
+
+                console.log('Fetching today\'s suggestions for student...', studentId);
+                const { data, error } = await supabase
+                    .from('suggestions')
+                    .select('*')
+                    .eq('student_id', studentId)
+                    .gte('created_at', startOfDay.toISOString())
+                    .lte('created_at', endOfDay.toISOString());
+                
+                if (error) throw error;
+                
+                console.log('Successfully fetched', data?.length, 'suggestions for student today');
+                return data || [];
+            } catch (error) {
+                console.error('Supabase error:', error);
+                // For demo purposes, return empty array
+                return [];
+            }
+        } else {
+            console.error('Supabase client not available');
+            return [];
+        }
+    },
     
     async verifyAdmin(username, password) {
         // Keep admin verification as mock for security (you can move this to Supabase too if needed)

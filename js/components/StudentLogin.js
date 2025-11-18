@@ -14,7 +14,7 @@ function StudentLogin({ onLogin, onBack }) {
         if (utils.validateStudentId(studentId)) {
             storage.saveStudentId(studentId);
             onLogin(studentId);
-            notificationManager.show('Successfully logged in! Welcome back!', 'success');
+            notificationManager.show('Successfully logged in! Welcome to StudentVoice!', 'success');
         } else {
             notificationManager.show('Invalid student ID. Please check and try again.', 'error');
         }
@@ -62,13 +62,13 @@ function StudentLogin({ onLogin, onBack }) {
                         WebkitTextFillColor: 'transparent',
                         backgroundClip: 'text'
                     } 
-                }, 'Student Login'),
+                }, 'StudentVoice Login'),
                 React.createElement('p', { 
                     style: { 
                         color: 'var(--text-secondary)',
                         fontSize: '1.1rem'
                     } 
-                }, 'Enter your student ID to access your dashboard')
+                }, 'Enter your student ID to access your dashboard and make your voice heard')
             ),
             
             React.createElement('form', { onSubmit: handleSubmit },

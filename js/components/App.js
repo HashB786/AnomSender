@@ -38,6 +38,15 @@ function App() {
     };
     
     const handleSuggestionSubmit = async (suggestionData) => {
+        // Check daily limit for students
+        if (studentId) {
+            const todaysSuggestions = await databaseService.getTodaysStudentSuggestions(studentId);
+            if (todaysSuggestions.length >= 2) {
+                notificationManager.show('You have reached your daily limit of 2 suggestions. Please try again tomorrow.', 'error');
+                return;
+            }
+        }
+
         const newSuggestion = await databaseService.addSuggestion(suggestionData);
         setSuggestions(prev => [newSuggestion, ...prev]);
         notificationManager.show('Suggestion submitted successfully! Thank you for your feedback.', 'success');
@@ -55,6 +64,16 @@ function App() {
             } else {
                 notificationManager.show('Error upvoting suggestion. Please try again.', 'error');
             }
+        }
+    };
+
+    const handleDeleteSuggestion = async (suggestionId) => {
+        try {
+            await databaseService.deleteSuggestion(suggestionId);
+            setSuggestions(prev => prev.filter(s => s.id !== suggestionId));
+            notificationManager.show('Suggestion deleted successfully!', 'success');
+        } catch (error) {
+            notificationManager.show('Error deleting suggestion. Please try again.', 'error');
         }
     };
     
@@ -100,6 +119,18 @@ function App() {
             ));
         }
     };
+
+    const addAdminNote = async (id, note, adminUsername) => {
+        const updated = await databaseService.updateSuggestion(id, { 
+            admin_notes: note,
+            admin_notes_author: adminUsername 
+        });
+        if (updated) {
+            setSuggestions(prev => prev.map(s =>
+                s.id === id ? { ...s, admin_notes: note, admin_notes_author: adminUsername } : s
+            ));
+        }
+    };
     
     const handleThemeToggle = () => {
         // Theme is handled in the Header component
@@ -124,7 +155,7 @@ function App() {
                         color: 'var(--text-secondary)',
                         marginBottom: '1rem'
                     } 
-                }, 'Loading AnomSender'),
+                }, 'Loading StudentVoice'),
                 React.createElement('p', { 
                     style: { 
                         color: 'var(--text-muted)',
@@ -185,7 +216,9 @@ function App() {
                 onLogout: handleAdminLogout,
                 suggestions: suggestions,
                 onUpdateStatus: updateSuggestionStatus,
-                onAddResponse: addAdminResponse
+                onAddResponse: addAdminResponse,
+                onAddNote: addAdminNote,
+                onDeleteSuggestion: handleDeleteSuggestion
             });
             break;
             

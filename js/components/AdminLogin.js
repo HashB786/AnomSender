@@ -12,7 +12,7 @@ function AdminLogin({ onLogin, onBack }) {
         if (admin) {
             storage.saveAdmin(admin);
             onLogin(admin);
-            notificationManager.show(`Welcome back, ${admin.name}!`, 'success');
+            notificationManager.show(`Welcome back to StudentVoice, ${admin.name}!`, 'success');
         } else {
             notificationManager.show('Invalid username or password. Please try again.', 'error');
         }
@@ -51,13 +51,13 @@ function AdminLogin({ onLogin, onBack }) {
                         WebkitTextFillColor: 'transparent',
                         backgroundClip: 'text'
                     } 
-                }, 'Admin Login'),
+                }, 'StudentVoice Admin'),
                 React.createElement('p', { 
                     style: { 
                         color: 'var(--text-secondary)',
                         fontSize: '1.1rem'
                     } 
-                }, 'Access the administration dashboard')
+                }, 'Access the administration dashboard to listen to student voices')
             ),
             
             React.createElement('form', { onSubmit: handleSubmit },

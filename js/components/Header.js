@@ -19,7 +19,7 @@ function Header({ currentPage, onPageChange, onThemeToggle, studentId, admin, on
                     className: 'logo pulse',
                     onClick: () => onPageChange('home'),
                     style: { cursor: 'pointer', userSelect: 'none' }
-                }, 'AnomSender'),
+                }, 'StudentVoice'),
                 React.createElement('nav', { className: 'flex gap-4', style: { display: window.innerWidth > 768 ? 'flex' : 'none' } },
                     React.createElement('button', {
                         className: `btn btn-secondary btn-sm ${currentPage === 'home' ? 'active' : ''}`,

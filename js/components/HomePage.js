@@ -1,6 +1,23 @@
 // Home Page Component
 function HomePage({ studentId, onPageChange, onSuggestionSubmit, onUpvote, suggestions }) {
-    const publicSuggestions = suggestions.filter(s => s.visibility === 'public').slice(0, 5);
+    const [sortOrder, setSortOrder] = React.useState('newest'); // 'newest', 'oldest', 'popular'
+    
+    // Sort suggestions based on sort order
+    const getSortedSuggestions = (suggestionsList) => {
+        let sorted = [...suggestionsList];
+        
+        switch (sortOrder) {
+            case 'popular':
+                return sorted.sort((a, b) => (b.upvotes || 0) - (a.upvotes || 0));
+            case 'oldest':
+                return sorted.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+            case 'newest':
+            default:
+                return sorted.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        }
+    };
+
+    const publicSuggestions = getSortedSuggestions(suggestions.filter(s => s.visibility === 'public')).slice(0, 5);
     
     React.useEffect(() => {
         // Add some interactive animations
@@ -25,7 +42,7 @@ function HomePage({ studentId, onPageChange, onSuggestionSubmit, onUpvote, sugge
                             WebkitTextFillColor: 'transparent',
                             backgroundClip: 'text'
                         } 
-                    }, 'AnomSender'),
+                    }, 'StudentVoice'),
                     React.createElement('p', { 
                         style: { 
                             fontSize: '1.5rem', 
@@ -34,7 +51,7 @@ function HomePage({ studentId, onPageChange, onSuggestionSubmit, onUpvote, sugge
                             margin: '0 auto 2.5rem',
                             fontWeight: '300'
                         } 
-                    }, 'Your voice matters. Share feedback securely and anonymously.'),
+                    }, 'Amplifying Student Voices. Share feedback securely and anonymously.'),
                     
                     React.createElement('div', { className: 'flex-center gap-4 flex-wrap' },
                         !studentId ? 
@@ -139,7 +156,7 @@ function HomePage({ studentId, onPageChange, onSuggestionSubmit, onUpvote, sugge
             
             // Public Suggestions Preview
             React.createElement('div', { className: 'card p-8' },
-                React.createElement('div', { className: 'flex-between mb-8' },
+                React.createElement('div', { className: 'flex-between mb-8 flex-wrap gap-4' },
                     React.createElement('h2', { 
                         style: { 
                             fontSize: '2rem', 
@@ -151,14 +168,20 @@ function HomePage({ studentId, onPageChange, onSuggestionSubmit, onUpvote, sugge
                         }
                     }, 'Recent Public Suggestions'),
                     
-                    studentId && 
+                    React.createElement('div', { className: 'flex gap-2' },
                         React.createElement('button', {
-                            className: 'btn btn-primary',
-                            onClick: () => onPageChange('student-dashboard')
-                        }, 
-                            React.createElement('i', { className: 'fas fa-tachometer-alt', style: { marginRight: '0.5rem' } }),
-                            'My Dashboard'
-                        )
+                            className: `btn btn-sm ${sortOrder === 'newest' ? 'btn-primary' : 'btn-secondary'}`,
+                            onClick: () => setSortOrder('newest')
+                        }, 'Newest'),
+                        React.createElement('button', {
+                            className: `btn btn-sm ${sortOrder === 'oldest' ? 'btn-primary' : 'btn-secondary'}`,
+                            onClick: () => setSortOrder('oldest')
+                        }, 'Oldest'),
+                        React.createElement('button', {
+                            className: `btn btn-sm ${sortOrder === 'popular' ? 'btn-primary' : 'btn-secondary'}`,
+                            onClick: () => setSortOrder('popular')
+                        }, 'Most Popular')
+                    )
                 ),
                 
                 publicSuggestions.length > 0 ? 

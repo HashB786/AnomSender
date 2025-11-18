@@ -1,5 +1,5 @@
 // Admin Dashboard Component
-function AdminDashboard({ admin, onLogout, suggestions, onUpdateStatus, onAddResponse }) {
+function AdminDashboard({ admin, onLogout, suggestions, onUpdateStatus, onAddResponse, onAddNote, onDeleteSuggestion }) {
     const [activeTab, setActiveTab] = React.useState('all');
     const [selectedSuggestion, setSelectedSuggestion] = React.useState(null);
     const [responseText, setResponseText] = React.useState('');
@@ -7,6 +7,7 @@ function AdminDashboard({ admin, onLogout, suggestions, onUpdateStatus, onAddRes
     const [showResponseForm, setShowResponseForm] = React.useState(false);
     const [showNoteForm, setShowNoteForm] = React.useState(false);
     const [searchTerm, setSearchTerm] = React.useState('');
+    const [sortOrder, setSortOrder] = React.useState('newest'); // 'newest', 'oldest', 'popular'
     
     // Update selected suggestion when suggestions change
     React.useEffect(() => {
@@ -18,7 +19,22 @@ function AdminDashboard({ admin, onLogout, suggestions, onUpdateStatus, onAddRes
         }
     }, [suggestions]);
     
-    const filteredSuggestions = suggestions.filter(s => {
+    // Sort suggestions based on sort order
+    const getSortedSuggestions = (suggestionsList) => {
+        let sorted = [...suggestionsList];
+        
+        switch (sortOrder) {
+            case 'popular':
+                return sorted.sort((a, b) => (b.upvotes || 0) - (a.upvotes || 0));
+            case 'oldest':
+                return sorted.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+            case 'newest':
+            default:
+                return sorted.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        }
+    };
+    
+    const filteredSuggestions = getSortedSuggestions(suggestions.filter(s => {
         if (activeTab === 'all') return true;
         if (activeTab === 'urgent') return s.urgent;
         if (activeTab === 'private') return s.visibility === 'private';
@@ -26,9 +42,8 @@ function AdminDashboard({ admin, onLogout, suggestions, onUpdateStatus, onAddRes
         return s.status === activeTab;
     }).filter(s => 
         s.content.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        s.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (s.student_id && s.student_id.toLowerCase().includes(searchTerm.toLowerCase()))
-    );
+        s.category.toLowerCase().includes(searchTerm.toLowerCase())
+    ));
     
     const stats = {
         total: suggestions.length,
@@ -61,12 +76,17 @@ function AdminDashboard({ admin, onLogout, suggestions, onUpdateStatus, onAddRes
     
     const handleNoteSubmit = async () => {
         if (noteText.trim() && selectedSuggestion) {
-            await databaseService.updateSuggestion(selectedSuggestion.id, { 
-                admin_notes: noteText 
-            });
+            await onAddNote(selectedSuggestion.id, noteText, admin.username);
             setNoteText('');
             setShowNoteForm(false);
             notificationManager.show('Note added successfully!', 'success');
+        }
+    };
+
+    const handleDeleteSuggestion = async () => {
+        if (selectedSuggestion && window.confirm('Are you sure you want to delete this suggestion? This action cannot be undone.')) {
+            await onDeleteSuggestion(selectedSuggestion.id);
+            setSelectedSuggestion(null);
         }
     };
     
@@ -98,7 +118,7 @@ function AdminDashboard({ admin, onLogout, suggestions, onUpdateStatus, onAddRes
                                 marginBottom: '0.5rem',
                                 textAlign: 'center'
                             } 
-                        }, `Welcome, ${admin.name}`),
+                        }, 'Welcome, ' + admin.name),
                         React.createElement('p', { 
                             style: { 
                                 color: 'var(--text-secondary)', 
@@ -107,7 +127,7 @@ function AdminDashboard({ admin, onLogout, suggestions, onUpdateStatus, onAddRes
                             } 
                         },
                             React.createElement('i', { className: 'fas fa-user-tag', style: { marginRight: '0.5rem' } }),
-                            `Role: ${admin.role}`
+                            'Role: ' + admin.role
                         )
                     ),
                     
@@ -158,7 +178,7 @@ function AdminDashboard({ admin, onLogout, suggestions, onUpdateStatus, onAddRes
                                 WebkitTextFillColor: 'transparent',
                                 backgroundClip: 'text'
                             } 
-                        }, 'Admin Dashboard'),
+                        }, 'StudentVoice Admin'),
                         
                         React.createElement('div', { className: 'form-group', style: { margin: 0, minWidth: '250px' } },
                             React.createElement('input', {
@@ -171,16 +191,32 @@ function AdminDashboard({ admin, onLogout, suggestions, onUpdateStatus, onAddRes
                             })
                         )
                     ),
+
+                    // Sorting Controls
+                    React.createElement('div', { className: 'flex gap-2 mb-4' },
+                        React.createElement('button', {
+                            className: 'btn btn-sm ' + (sortOrder === 'newest' ? 'btn-primary' : 'btn-secondary'),
+                            onClick: () => setSortOrder('newest')
+                        }, 'Newest'),
+                        React.createElement('button', {
+                            className: 'btn btn-sm ' + (sortOrder === 'oldest' ? 'btn-primary' : 'btn-secondary'),
+                            onClick: () => setSortOrder('oldest')
+                        }, 'Oldest'),
+                        React.createElement('button', {
+                            className: 'btn btn-sm ' + (sortOrder === 'popular' ? 'btn-primary' : 'btn-secondary'),
+                            onClick: () => setSortOrder('popular')
+                        }, 'Most Popular')
+                    ),
                     
                     React.createElement('div', { className: 'tabs mb-8' },
                         tabs.map(tab =>
                             React.createElement('div', {
                                 key: tab.id,
-                                className: `tab ${activeTab === tab.id ? 'active' : ''}`,
+                                className: 'tab ' + (activeTab === tab.id ? 'active' : ''),
                                 onClick: () => setActiveTab(tab.id)
                             }, 
                                 React.createElement('i', { className: tab.icon, style: { marginRight: '0.5rem' } }),
-                                `${tab.label} (${tab.count})`
+                                tab.label + ' (' + tab.count + ')'
                             )
                         )
                     ),
@@ -197,7 +233,7 @@ function AdminDashboard({ admin, onLogout, suggestions, onUpdateStatus, onAddRes
                                 } 
                             }, 
                                 React.createElement('i', { className: 'fas fa-list', style: { marginRight: '0.5rem' } }),
-                                `Suggestions (${filteredSuggestions.length})`
+                                'Suggestions (' + filteredSuggestions.length + ')'
                             ),
                             
                             React.createElement('div', { 
@@ -211,101 +247,93 @@ function AdminDashboard({ admin, onLogout, suggestions, onUpdateStatus, onAddRes
                                 } 
                             },
                                 filteredSuggestions.length > 0 ?
-                                    // In the admin dashboard suggestions list, update to show student IDs:
-filteredSuggestions.map(suggestion =>
-    React.createElement('div', {
-        key: suggestion.id,
-        className: `card p-4 card-hover ${selectedSuggestion && selectedSuggestion.id === suggestion.id ? 'selected' : ''}`,
-        style: {
-            border: selectedSuggestion && selectedSuggestion.id === suggestion.id ? 
-                   '2px solid var(--primary-500)' : '1px solid var(--border-color)',
-            cursor: 'pointer',
-            transition: 'var(--transition)'
-        },
-        onClick: () => {
-            setSelectedSuggestion(suggestion);
-            setShowResponseForm(false);
-            setShowNoteForm(false);
-        }
-    },
-        React.createElement('div', { className: 'flex-between mb-3' },
-            React.createElement('div', { className: 'flex gap-2 flex-wrap' },
-                React.createElement('span', { 
-                    className: 'badge',
-                    style: { 
-                        background: utils.getStatusColor(suggestion.status),
-                        color: 'white'
-                    }
-                }, 
-                    React.createElement('i', { 
-                        className: `fas fa-${suggestion.status === 'pending' ? 'clock' : 
-                                  suggestion.status === 'in-progress' ? 'sync' : 'check'}`,
-                        style: { marginRight: '0.25rem' }
-                    }),
-                    suggestion.status.replace('-', ' ')
-                ),
-                
-                suggestion.visibility === 'private' ? 
-                    React.createElement('span', { className: 'badge badge-secondary' },
-                        React.createElement('i', { className: 'fas fa-lock', style: { marginRight: '0.25rem' } }),
-                        'Private'
-                    )
-                : 
-                    React.createElement('span', { className: 'badge badge-secondary' },
-                        React.createElement('i', { className: 'fas fa-globe', style: { marginRight: '0.25rem' } }),
-                        'Public'
-                    ),
-                
-                // Add student ID badge if exists
-                suggestion.student_id && 
-                    React.createElement('span', { className: 'badge badge-secondary' },
-                        React.createElement('i', { className: 'fas fa-user-graduate', style: { marginRight: '0.25rem' } }),
-                        'Student'
-                    ),
-                    
-                suggestion.urgent && 
-                    React.createElement('span', { className: 'badge badge-error' },
-                        React.createElement('i', { className: 'fas fa-exclamation-triangle', style: { marginRight: '0.25rem' } }),
-                        'Urgent'
-                    )
-            )
-        ),
-        
-        React.createElement('p', { 
-            style: { 
-                color: 'var(--text-primary)',
-                marginBottom: '1rem',
-                lineHeight: '1.5',
-                fontSize: '0.95rem'
-            }
-        }, utils.truncateText(suggestion.content, 120)),
-        
-        React.createElement('div', { className: 'flex-between' },
-            React.createElement('div', { className: 'flex gap-2' },
-                React.createElement('span', { 
-                    className: 'badge',
-                    style: { 
-                        background: utils.getCategoryColor(suggestion.category),
-                        color: 'white'
-                    }
-                }, suggestion.category)
-            ),
-            
-            React.createElement('div', { 
-                style: { 
-                    fontSize: '0.875rem', 
-                    color: 'var(--text-muted)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.5rem'
-                } 
-            },
-                React.createElement('i', { className: 'far fa-clock' }),
-                utils.formatDate(suggestion.created_at)
-            )
-        )
-    )
-)
+                                    filteredSuggestions.map(suggestion =>
+                                        React.createElement('div', {
+                                            key: suggestion.id,
+                                            className: 'card p-4 card-hover ' + (selectedSuggestion && selectedSuggestion.id === suggestion.id ? 'selected' : ''),
+                                            style: {
+                                                border: selectedSuggestion && selectedSuggestion.id === suggestion.id ? 
+                                                       '2px solid var(--primary-500)' : '1px solid var(--border-color)',
+                                                cursor: 'pointer',
+                                                transition: 'var(--transition)'
+                                            },
+                                            onClick: () => {
+                                                setSelectedSuggestion(suggestion);
+                                                setShowResponseForm(false);
+                                                setShowNoteForm(false);
+                                            }
+                                        },
+                                            React.createElement('div', { className: 'flex-between mb-3' },
+                                                React.createElement('div', { className: 'flex gap-2 flex-wrap' },
+                                                    React.createElement('span', { 
+                                                        className: 'badge',
+                                                        style: { 
+                                                            background: utils.getStatusColor(suggestion.status),
+                                                            color: 'white'
+                                                        }
+                                                    }, 
+                                                        React.createElement('i', { 
+                                                            className: 'fas fa-' + (suggestion.status === 'pending' ? 'clock' : 
+                                                                      suggestion.status === 'in-progress' ? 'sync' : 'check'),
+                                                            style: { marginRight: '0.25rem' }
+                                                        }),
+                                                        suggestion.status.replace('-', ' ')
+                                                    ),
+                                                    
+                                                    suggestion.visibility === 'private' ? 
+                                                        React.createElement('span', { className: 'badge badge-secondary' },
+                                                            React.createElement('i', { className: 'fas fa-lock', style: { marginRight: '0.25rem' } }),
+                                                            'Private'
+                                                        )
+                                                    : 
+                                                        React.createElement('span', { className: 'badge badge-secondary' },
+                                                            React.createElement('i', { className: 'fas fa-globe', style: { marginRight: '0.25rem' } }),
+                                                            'Public'
+                                                        ),
+                                                    
+                                                    suggestion.urgent && 
+                                                        React.createElement('span', { className: 'badge badge-error' },
+                                                            React.createElement('i', { className: 'fas fa-exclamation-triangle', style: { marginRight: '0.25rem' } }),
+                                                            'Urgent'
+                                                        )
+                                                )
+                                            ),
+                                            
+                                            React.createElement('p', { 
+                                                style: { 
+                                                    color: 'var(--text-primary)',
+                                                    marginBottom: '1rem',
+                                                    lineHeight: '1.5',
+                                                    fontSize: '0.95rem'
+                                                }
+                                            }, utils.truncateText(suggestion.content, 120)),
+                                            
+                                            React.createElement('div', { className: 'flex-between' },
+                                                React.createElement('div', { className: 'flex gap-2' },
+                                                    React.createElement('span', { 
+                                                        className: 'badge',
+                                                        style: { 
+                                                            background: utils.getCategoryColor(suggestion.category),
+                                                            color: 'white'
+                                                        }
+                                                    }, suggestion.category)
+                                                ),
+                                                
+                                                React.createElement('div', { 
+                                                    style: { 
+                                                        fontSize: '0.875rem', 
+                                                        color: 'var(--text-muted)',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        gap: '0.5rem'
+                                                    } 
+                                                },
+                                                    React.createElement('i', { className: 'far fa-clock' }),
+                                                    utils.formatDate(suggestion.created_at)
+                                                )
+                                            )
+                                        )
+                                    )
                                 :
                                     React.createElement('div', { className: 'text-center p-8' },
                                         React.createElement('i', { 
@@ -322,7 +350,7 @@ filteredSuggestions.map(suggestion =>
                                             style: { color: 'var(--text-muted)' } 
                                         }, searchTerm ? 
                                             'Try adjusting your search terms' : 
-                                            `No ${activeTab !== 'all' ? activeTab + ' ' : ''}suggestions available`
+                                            'No ' + (activeTab !== 'all' ? activeTab + ' ' : '') + 'suggestions available'
                                         )
                                     )
                             )
@@ -397,26 +425,7 @@ filteredSuggestions.map(suggestion =>
                                                     React.createElement('div', { style: { fontWeight: '600' } }, item.value)
                                                 )
                                             )
-                                        ),
-                                        
-                                        selectedSuggestion.student_id && 
-                                            React.createElement('div', { 
-                                                style: { 
-                                                    gridColumn: '1 / -1',
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    gap: '0.5rem',
-                                                    padding: '0.75rem',
-                                                    background: 'var(--bg-secondary)',
-                                                    borderRadius: 'var(--radius-md)'
-                                                } 
-                                            },
-                                                React.createElement('i', { className: 'fas fa-user-graduate', style: { color: 'var(--primary-500)' } }),
-                                                React.createElement('div', null,
-                                                    React.createElement('div', { style: { fontSize: '0.8rem', color: 'var(--text-muted)' } }, 'Student ID'),
-                                                    React.createElement('div', { style: { fontWeight: '600' } }, selectedSuggestion.student_id)
-                                                )
-                                            )
+                                        )
                                     )
                                 ),
                                 
@@ -439,14 +448,14 @@ filteredSuggestions.map(suggestion =>
                                             React.createElement('button', {
                                                 key: status,
                                                 onClick: () => onUpdateStatus(selectedSuggestion.id, status),
-                                                className: `btn btn-sm ${selectedSuggestion.status === status ? 
+                                                className: 'btn btn-sm ' + (selectedSuggestion.status === status ? 
                                                     (status === 'pending' ? 'btn-warning' : 
-                                                     status === 'in-progress' ? 'btn-primary' : 'btn-success') : 'btn-secondary'}`,
+                                                     status === 'in-progress' ? 'btn-primary' : 'btn-success') : 'btn-secondary'),
                                                 style: { textTransform: 'capitalize' }
                                             }, 
                                                 React.createElement('i', { 
-                                                    className: `fas fa-${status === 'pending' ? 'clock' : 
-                                                              status === 'in-progress' ? 'sync' : 'check'}`,
+                                                    className: 'fas fa-' + (status === 'pending' ? 'clock' : 
+                                                              status === 'in-progress' ? 'sync' : 'check'),
                                                     style: { marginRight: '0.5rem' } 
                                                 }),
                                                 status.replace('-', ' ')
@@ -455,7 +464,7 @@ filteredSuggestions.map(suggestion =>
                                     )
                                 ),
                                 
-                                // Internal Notes
+                                // Internal Notes (Only visible to the admin who created them)
                                 React.createElement('div', { style: { marginBottom: '2rem' } },
                                     React.createElement('h4', { 
                                         style: { 
@@ -467,68 +476,82 @@ filteredSuggestions.map(suggestion =>
                                         } 
                                     },
                                         React.createElement('i', { className: 'fas fa-sticky-note' }),
-                                        'Internal Notes'
+                                        'Private Notes'
                                     ),
-                                    !showNoteForm ? 
-                                        React.createElement('div', null,
-                                            selectedSuggestion.admin_notes ? 
-                                                React.createElement('div', null,
-                                                    React.createElement('p', { 
-                                                        style: { 
-                                                            color: 'var(--text-secondary)', 
-                                                            marginBottom: '1rem',
-                                                            padding: '1rem',
-                                                            background: 'var(--bg-secondary)',
-                                                            borderRadius: 'var(--radius-md)',
-                                                            lineHeight: '1.5'
-                                                        } 
-                                                    }, selectedSuggestion.admin_notes),
+                                    (selectedSuggestion.admin_notes_author === admin.username || !selectedSuggestion.admin_notes_author) ? 
+                                        !showNoteForm ? 
+                                            React.createElement('div', null,
+                                                selectedSuggestion.admin_notes ? 
+                                                    React.createElement('div', null,
+                                                        React.createElement('p', { 
+                                                            style: { 
+                                                                color: 'var(--text-secondary)', 
+                                                                marginBottom: '1rem',
+                                                                padding: '1rem',
+                                                                background: 'var(--bg-secondary)',
+                                                                borderRadius: 'var(--radius-md)',
+                                                                lineHeight: '1.5'
+                                                            } 
+                                                        }, selectedSuggestion.admin_notes),
+                                                        React.createElement('button', {
+                                                            onClick: () => {
+                                                                setShowNoteForm(true);
+                                                                setNoteText(selectedSuggestion.admin_notes || '');
+                                                            },
+                                                            className: 'btn btn-secondary btn-sm'
+                                                        }, 
+                                                            React.createElement('i', { className: 'fas fa-edit', style: { marginRight: '0.5rem' } }),
+                                                            'Edit Note'
+                                                        )
+                                                    )
+                                                : 
                                                     React.createElement('button', {
-                                                        onClick: () => {
-                                                            setShowNoteForm(true);
-                                                            setNoteText(selectedSuggestion.admin_notes || '');
-                                                        },
+                                                        onClick: () => setShowNoteForm(true),
+                                                        className: 'btn btn-secondary'
+                                                    }, 
+                                                        React.createElement('i', { className: 'fas fa-plus', style: { marginRight: '0.5rem' } }),
+                                                        'Add Private Note'
+                                                    )
+                                            )
+                                        : 
+                                            React.createElement('div', null,
+                                                React.createElement('textarea', {
+                                                    value: noteText,
+                                                    onChange: (e) => setNoteText(e.target.value),
+                                                    className: 'form-textarea',
+                                                    placeholder: 'Add private notes (only visible to you)...',
+                                                    rows: 3
+                                                }),
+                                                React.createElement('div', { className: 'flex gap-2', style: { marginTop: '0.75rem' } },
+                                                    React.createElement('button', {
+                                                        onClick: handleNoteSubmit,
+                                                        className: 'btn btn-primary btn-sm',
+                                                        disabled: !noteText.trim()
+                                                    }, 
+                                                        React.createElement('i', { className: 'fas fa-save', style: { marginRight: '0.5rem' } }),
+                                                        'Save Note'
+                                                    ),
+                                                    React.createElement('button', {
+                                                        onClick: () => setShowNoteForm(false),
                                                         className: 'btn btn-secondary btn-sm'
                                                     }, 
-                                                        React.createElement('i', { className: 'fas fa-edit', style: { marginRight: '0.5rem' } }),
-                                                        'Edit Note'
+                                                        React.createElement('i', { className: 'fas fa-times', style: { marginRight: '0.5rem' } }),
+                                                        'Cancel'
                                                     )
                                                 )
-                                            : 
-                                                React.createElement('button', {
-                                                    onClick: () => setShowNoteForm(true),
-                                                    className: 'btn btn-secondary'
-                                                }, 
-                                                    React.createElement('i', { className: 'fas fa-plus', style: { marginRight: '0.5rem' } }),
-                                                    'Add Internal Note'
-                                                )
-                                        )
-                                    : 
-                                        React.createElement('div', null,
-                                            React.createElement('textarea', {
-                                                value: noteText,
-                                                onChange: (e) => setNoteText(e.target.value),
-                                                className: 'form-textarea',
-                                                placeholder: 'Add internal notes for administration...',
-                                                rows: 3
-                                            }),
-                                            React.createElement('div', { className: 'flex gap-2', style: { marginTop: '0.75rem' } },
-                                                React.createElement('button', {
-                                                    onClick: handleNoteSubmit,
-                                                    className: 'btn btn-primary btn-sm',
-                                                    disabled: !noteText.trim()
-                                                }, 
-                                                    React.createElement('i', { className: 'fas fa-save', style: { marginRight: '0.5rem' } }),
-                                                    'Save Note'
-                                                ),
-                                                React.createElement('button', {
-                                                    onClick: () => setShowNoteForm(false),
-                                                    className: 'btn btn-secondary btn-sm'
-                                                }, 
-                                                    React.createElement('i', { className: 'fas fa-times', style: { marginRight: '0.5rem' } }),
-                                                    'Cancel'
-                                                )
                                             )
+                                    : 
+                                        React.createElement('div', { 
+                                            style: { 
+                                                padding: '1rem',
+                                                background: 'var(--bg-secondary)',
+                                                borderRadius: 'var(--radius-md)',
+                                                textAlign: 'center',
+                                                color: 'var(--text-muted)'
+                                            }
+                                        },
+                                            React.createElement('i', { className: 'fas fa-lock', style: { marginRight: '0.5rem' } }),
+                                            'Private notes are only visible to the admin who created them'
                                         )
                                 ),
                                 
@@ -608,6 +631,17 @@ filteredSuggestions.map(suggestion =>
                                                 )
                                             )
                                         )
+                                ),
+
+                                // Delete Button
+                                React.createElement('div', { style: { marginTop: '2rem' } },
+                                    React.createElement('button', {
+                                        onClick: handleDeleteSuggestion,
+                                        className: 'btn btn-error'
+                                    },
+                                        React.createElement('i', { className: 'fas fa-trash', style: { marginRight: '0.5rem' } }),
+                                        'Delete Suggestion'
+                                    )
                                 )
                             )
                         :
