@@ -1,11 +1,8 @@
-// Supabase Configuration
+// Enhanced Supabase Configuration
 const SUPABASE_CONFIG = {
     url: 'https://ivsskimwwwvhmhlabqya.supabase.co',
     anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml2c3NraW13d3d2aG1obGFicXlhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjI5NDgyODIsImV4cCI6MjA3ODUyNDI4Mn0.AfRS0ZZENJUUjHXSXq6X0j-FF9ViVMjv2a0ZNoq7oSk'
 };
-
-// Check if we're using mock data (for development)
-const USE_MOCK_DATA = false; // Always use Supabase now
 
 // Initialize Supabase client
 let supabase = null;
@@ -17,10 +14,9 @@ try {
     console.log('Supabase client initialized successfully');
 } catch (error) {
     console.error('Failed to initialize Supabase:', error);
-    // If Supabase fails to initialize, we'll handle it in databaseService
 }
 
-// Predefined Student IDs
+// Enhanced Predefined Student IDs
 const validStudentIds = [
     'STU-2024-001',
     'STU-2024-002', 
@@ -32,7 +28,7 @@ const validStudentIds = [
     'STU-2024-008'
 ];
 
-// Utility Functions
+// Enhanced Utility Functions
 const utils = {
     formatDate(dateString) {
         return new Date(dateString).toLocaleDateString('en-US', {
@@ -46,12 +42,12 @@ const utils = {
     
     getCategoryColor(category) {
         const colors = {
-            facilities: 'var(--primary-500)',
-            academics: 'var(--success-500)',
-            events: 'var(--warning-500)',
-            safety: 'var(--error-500)',
-            wellness: '#8b5cf6',
-            cafeteria: '#f59e0b',
+            facilities: '#667eea',
+            academics: '#4facfe',
+            events: '#43e97b',
+            safety: '#fa709a',
+            wellness: '#a8edea',
+            cafeteria: '#fed6e3',
             general: 'var(--text-muted)'
         };
         return colors[category] || colors.general;
@@ -59,9 +55,9 @@ const utils = {
     
     getStatusColor(status) {
         const colors = {
-            pending: 'var(--warning-500)',
-            'in-progress': 'var(--primary-500)',
-            completed: 'var(--success-500)'
+            pending: '#f59e0b',
+            'in-progress': '#667eea',
+            completed: '#10b981'
         };
         return colors[status] || colors.pending;
     },
@@ -76,7 +72,7 @@ const utils = {
     }
 };
 
-// Theme Management
+// Enhanced Theme Management
 const themeManager = {
     init() {
         const theme = storage.getTheme();

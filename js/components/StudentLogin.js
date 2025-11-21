@@ -1,4 +1,4 @@
-// Student Login Component
+// Enhanced Student Login Component
 function StudentLogin({ onLogin, onBack }) {
     const [studentId, setStudentId] = React.useState('');
     const [isValid, setIsValid] = React.useState(null);
@@ -33,7 +33,7 @@ function StudentLogin({ onLogin, onBack }) {
     
     return React.createElement('div', { className: 'flex-center', style: { minHeight: '80vh' } },
         React.createElement('div', { 
-            className: 'card p-8 card-glow', 
+            className: 'card p-8 card-glow backdrop-glass', 
             style: { maxWidth: '480px', width: '100%' } 
         },
             React.createElement('div', { className: 'text-center mb-8' },
@@ -44,7 +44,8 @@ function StudentLogin({ onLogin, onBack }) {
                         height: '80px', 
                         borderRadius: '50%',
                         background: 'var(--gradient-primary)',
-                        margin: '0 auto'
+                        margin: '0 auto',
+                        boxShadow: 'var(--shadow-lg)'
                     } 
                 },
                     React.createElement('i', { 
@@ -112,7 +113,7 @@ function StudentLogin({ onLogin, onBack }) {
                 React.createElement('div', { className: 'flex gap-4' },
                     React.createElement('button', {
                         type: 'submit',
-                        className: 'btn btn-primary',
+                        className: 'btn btn-primary hover-lift',
                         style: { flex: 1 },
                         disabled: isLoading
                     }, 
@@ -140,7 +141,7 @@ function StudentLogin({ onLogin, onBack }) {
                     
                     React.createElement('button', {
                         type: 'button',
-                        className: 'btn btn-secondary',
+                        className: 'btn btn-secondary hover-lift',
                         onClick: onBack,
                         style: { flex: 1 }
                     }, 

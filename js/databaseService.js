@@ -1,4 +1,4 @@
-// Mock data with more realistic suggestions
+// Enhanced Database Service with proper delete functionality
 let mockData = {
     suggestions: [
         {
@@ -59,32 +59,32 @@ let mockData = {
     ]
 };
 
-// Database Service - Force Supabase usage with better error handling
+// Enhanced Database Service with proper error handling and delete functionality
 const databaseService = {
     async getSuggestions() {
         // Always try Supabase first
         if (supabase) {
             try {
-                console.log('Fetching suggestions from Supabase...');
+                console.log('🔄 Fetching suggestions from Supabase...');
                 const { data, error } = await supabase
                     .from('suggestions')
                     .select('*')
                     .order('created_at', { ascending: false });
                 
                 if (error) {
-                    console.error('Supabase error:', error);
+                    console.error('❌ Supabase error:', error);
                     throw error;
                 }
                 
-                console.log('Successfully fetched', data?.length, 'suggestions from Supabase');
+                console.log('✅ Successfully fetched', data?.length, 'suggestions from Supabase');
                 return data || [];
             } catch (error) {
-                console.error('Supabase error, cannot fall back to mock data:', error);
+                console.error('❌ Supabase error, cannot fall back to mock data:', error);
                 notificationManager.show('Error connecting to database. Please refresh the page.', 'error');
-                return []; // Return empty array instead of falling back to mock data
+                return [];
             }
         } else {
-            console.error('Supabase client not available');
+            console.error('❌ Supabase client not available');
             notificationManager.show('Database connection not available. Please refresh the page.', 'error');
             return [];
         }
@@ -94,7 +94,7 @@ const databaseService = {
         // Always try Supabase first
         if (supabase) {
             try {
-                console.log('Adding suggestion to Supabase...');
+                console.log('🔄 Adding suggestion to Supabase...');
                 const { data, error } = await supabase
                     .from('suggestions')
                     .insert([{
@@ -106,21 +106,22 @@ const databaseService = {
                         status: 'pending',
                         upvotes: 0,
                         student_id: suggestion.student_id || null,
-                        upvoted_by: []
+                        upvoted_by: [],
+                        created_at: new Date().toISOString()
                     }])
                     .select();
                 
                 if (error) throw error;
                 
-                console.log('Successfully added suggestion to Supabase:', data[0]);
+                console.log('✅ Successfully added suggestion to Supabase:', data[0]);
                 return data ? data[0] : null;
             } catch (error) {
-                console.error('Supabase error:', error);
+                console.error('❌ Supabase error:', error);
                 notificationManager.show('Error submitting suggestion. Please try again.', 'error');
-                throw error; // Don't fall back to mock data
+                throw error;
             }
         } else {
-            console.error('Supabase client not available');
+            console.error('❌ Supabase client not available');
             notificationManager.show('Database connection not available. Please try again.', 'error');
             throw new Error('Database not available');
         }
@@ -130,7 +131,7 @@ const databaseService = {
         // Always try Supabase first
         if (supabase) {
             try {
-                console.log('Updating suggestion in Supabase...', id, updates);
+                console.log('🔄 Updating suggestion in Supabase...', id, updates);
                 const { data, error } = await supabase
                     .from('suggestions')
                     .update(updates)
@@ -139,15 +140,15 @@ const databaseService = {
                 
                 if (error) throw error;
                 
-                console.log('Successfully updated suggestion in Supabase:', data[0]);
+                console.log('✅ Successfully updated suggestion in Supabase:', data[0]);
                 return data ? data[0] : null;
             } catch (error) {
-                console.error('Supabase error:', error);
+                console.error('❌ Supabase error:', error);
                 notificationManager.show('Error updating suggestion. Please try again.', 'error');
-                throw error; // Don't fall back to mock data
+                throw error;
             }
         } else {
-            console.error('Supabase client not available');
+            console.error('❌ Supabase client not available');
             notificationManager.show('Database connection not available. Please try again.', 'error');
             throw new Error('Database not available');
         }
@@ -157,7 +158,7 @@ const databaseService = {
         // Always try Supabase first
         if (supabase) {
             try {
-                console.log('Upvoting suggestion in Supabase...', id, studentId);
+                console.log('🔄 Upvoting suggestion in Supabase...', id, studentId);
                 // Get current suggestion
                 const { data: current, error: fetchError } = await supabase
                     .from('suggestions')
@@ -185,10 +186,10 @@ const databaseService = {
                 
                 if (error) throw error;
                 
-                console.log('Successfully upvoted suggestion in Supabase:', data[0]);
+                console.log('✅ Successfully upvoted suggestion in Supabase:', data[0]);
                 return data ? data[0] : null;
             } catch (error) {
-                console.error('Supabase error:', error);
+                console.error('❌ Supabase error:', error);
                 if (error.message === 'Already upvoted') {
                     throw error;
                 } else {
@@ -197,7 +198,7 @@ const databaseService = {
                 }
             }
         } else {
-            console.error('Supabase client not available');
+            console.error('❌ Supabase client not available');
             notificationManager.show('Database connection not available. Please try again.', 'error');
             throw new Error('Database not available');
         }
@@ -207,23 +208,26 @@ const databaseService = {
         // Always try Supabase first
         if (supabase) {
             try {
-                console.log('Deleting suggestion from Supabase...', id);
+                console.log('🔄 Deleting suggestion from Supabase...', id);
                 const { error } = await supabase
                     .from('suggestions')
                     .delete()
                     .eq('id', id);
                 
-                if (error) throw error;
+                if (error) {
+                    console.error('❌ Supabase delete error:', error);
+                    throw error;
+                }
                 
-                console.log('Successfully deleted suggestion from Supabase');
+                console.log('✅ Successfully deleted suggestion from Supabase');
                 return true;
             } catch (error) {
-                console.error('Supabase error:', error);
+                console.error('❌ Supabase error:', error);
                 notificationManager.show('Error deleting suggestion. Please try again.', 'error');
                 throw error;
             }
         } else {
-            console.error('Supabase client not available');
+            console.error('❌ Supabase client not available');
             notificationManager.show('Database connection not available. Please try again.', 'error');
             throw new Error('Database not available');
         }
@@ -238,7 +242,7 @@ const databaseService = {
                 const endOfDay = new Date();
                 endOfDay.setHours(23, 59, 59, 999);
 
-                console.log('Fetching today\'s suggestions for student...', studentId);
+                console.log('🔄 Fetching today\'s suggestions for student...', studentId);
                 const { data, error } = await supabase
                     .from('suggestions')
                     .select('*')
@@ -248,22 +252,22 @@ const databaseService = {
                 
                 if (error) throw error;
                 
-                console.log('Successfully fetched', data?.length, 'suggestions for student today');
+                console.log('✅ Successfully fetched', data?.length, 'suggestions for student today');
                 return data || [];
             } catch (error) {
-                console.error('Supabase error:', error);
+                console.error('❌ Supabase error:', error);
                 // For demo purposes, return empty array
                 return [];
             }
         } else {
-            console.error('Supabase client not available');
+            console.error('❌ Supabase client not available');
             return [];
         }
     },
     
     async verifyAdmin(username, password) {
         // Keep admin verification as mock for security (you can move this to Supabase too if needed)
-        await new Promise(resolve => setTimeout(resolve, 600));
+        await new Promise(resolve => setTimeout(resolve, 800));
         const admin = mockData.admins.find(
             a => a.username === username && a.password === password
         );

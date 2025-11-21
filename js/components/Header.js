@@ -1,4 +1,4 @@
-// Header Component
+// Enhanced Header Component
 function Header({ currentPage, onPageChange, onThemeToggle, studentId, admin, onLogout }) {
     const [themeIcon, setThemeIcon] = React.useState('🌙');
     
@@ -12,13 +12,17 @@ function Header({ currentPage, onPageChange, onThemeToggle, studentId, admin, on
         onThemeToggle();
     };
     
-    return React.createElement('header', { className: 'slide-in-left' },
+    return React.createElement('header', { className: 'slide-in-left backdrop-glass' },
         React.createElement('div', { className: 'container flex-between' },
             React.createElement('div', { className: 'flex gap-6 items-center' },
                 React.createElement('h1', { 
-                    className: 'logo pulse',
+                    className: 'logo hover-lift',
                     onClick: () => onPageChange('home'),
-                    style: { cursor: 'pointer', userSelect: 'none' }
+                    style: { 
+                        cursor: 'pointer', 
+                        userSelect: 'none',
+                        fontSize: '1.75rem'
+                    }
                 }, 'StudentVoice'),
                 React.createElement('nav', { className: 'flex gap-4', style: { display: window.innerWidth > 768 ? 'flex' : 'none' } },
                     React.createElement('button', {
@@ -39,8 +43,11 @@ function Header({ currentPage, onPageChange, onThemeToggle, studentId, admin, on
             React.createElement('div', { className: 'flex gap-4 items-center' },
                 studentId && 
                     React.createElement('div', { 
-                        className: 'badge badge-primary float',
-                        style: { fontSize: '0.7rem' }
+                        className: 'badge badge-primary',
+                        style: { 
+                            fontSize: '0.7rem',
+                            padding: '0.4rem 0.75rem'
+                        }
                     }, 
                         React.createElement('i', { className: 'fas fa-user-graduate', style: { marginRight: '0.25rem' } }),
                         ` ${studentId}`
@@ -48,7 +55,7 @@ function Header({ currentPage, onPageChange, onThemeToggle, studentId, admin, on
                     
                 !admin ? 
                     React.createElement('button', {
-                        className: 'btn btn-secondary btn-sm',
+                        className: 'btn btn-secondary btn-sm hover-lift',
                         onClick: () => onPageChange('admin-login')
                     }, 
                         React.createElement('i', { className: 'fas fa-lock', style: { marginRight: '0.25rem' } }),
@@ -56,13 +63,13 @@ function Header({ currentPage, onPageChange, onThemeToggle, studentId, admin, on
                     )
                 : 
                     React.createElement('button', {
-                        className: 'btn btn-secondary btn-sm',
+                        className: 'btn btn-secondary btn-sm hover-lift',
                         onClick: onLogout
                     }, 'Logout'),
                 
                 React.createElement('button', {
                     onClick: handleThemeToggle,
-                    className: 'btn btn-secondary btn-sm',
+                    className: 'btn btn-secondary btn-sm hover-lift',
                     style: { 
                         padding: '0.5rem', 
                         borderRadius: '50%', 

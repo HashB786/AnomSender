@@ -1,4 +1,4 @@
-// Suggestion Form Component
+// Enhanced Suggestion Form Component
 function SuggestionForm({ studentId, onSubmit, onBack }) {
     const [formData, setFormData] = React.useState({
         content: '',
@@ -64,7 +64,7 @@ function SuggestionForm({ studentId, onSubmit, onBack }) {
     
     return React.createElement('div', { className: 'flex-center', style: { minHeight: '80vh', padding: '2rem 0' } },
         React.createElement('div', { 
-            className: 'card p-8 card-glow', 
+            className: 'card p-8 card-glow backdrop-glass', 
             style: { maxWidth: '700px', width: '100%' } 
         },
             React.createElement('div', { className: 'text-center mb-8' },
@@ -97,13 +97,13 @@ function SuggestionForm({ studentId, onSubmit, onBack }) {
                         )
                 ),
 
-                // Daily Limit Display
+                // Enhanced Daily Limit Display
                 studentId && todaysCount > 0 && 
                     React.createElement('div', { 
                         className: 'badge',
                         style: { 
                             marginTop: '0.5rem',
-                            background: todaysCount >= 2 ? 'var(--gradient-secondary)' : 'var(--gradient-warning)',
+                            background: todaysCount >= 2 ? 'var(--gradient-error)' : 'var(--gradient-warning)',
                             color: 'white'
                         }
                     },
@@ -244,7 +244,7 @@ function SuggestionForm({ studentId, onSubmit, onBack }) {
                     )
                 ),
 
-                // Daily Limit Warning
+                // Enhanced Daily Limit Warning
                 studentId && todaysCount >= 2 && 
                     React.createElement('div', { 
                         className: 'notification notification-warning',
@@ -260,7 +260,7 @@ function SuggestionForm({ studentId, onSubmit, onBack }) {
                 React.createElement('div', { className: 'flex gap-4' },
                     React.createElement('button', {
                         type: 'submit',
-                        className: 'btn btn-primary btn-lg',
+                        className: 'btn btn-primary btn-lg hover-lift',
                         style: { flex: 1 },
                         disabled: isSubmitting || formData.content.length < 10 || (studentId && todaysCount >= 2)
                     }, 
@@ -288,7 +288,7 @@ function SuggestionForm({ studentId, onSubmit, onBack }) {
                     
                     React.createElement('button', {
                         type: 'button',
-                        className: 'btn btn-secondary btn-lg',
+                        className: 'btn btn-secondary btn-lg hover-lift',
                         onClick: onBack,
                         style: { flex: 1 }
                     }, 

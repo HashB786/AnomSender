@@ -1,5 +1,6 @@
-// Admin Dashboard Component
-function AdminDashboard({ admin, onLogout, suggestions, onUpdateStatus, onAddResponse, onAddNote, onDeleteSuggestion }) {
+
+// Enhanced Admin Dashboard Component with fixed tabs and stats layout
+function AdminDashboard({ admin, onLogout, suggestions, onUpdateStatus, onAddResponse, onAddNote, onDeleteSuggestion, onRefresh }) {
     const [activeTab, setActiveTab] = React.useState('all');
     const [selectedSuggestion, setSelectedSuggestion] = React.useState(null);
     const [responseText, setResponseText] = React.useState('');
@@ -7,7 +8,8 @@ function AdminDashboard({ admin, onLogout, suggestions, onUpdateStatus, onAddRes
     const [showResponseForm, setShowResponseForm] = React.useState(false);
     const [showNoteForm, setShowNoteForm] = React.useState(false);
     const [searchTerm, setSearchTerm] = React.useState('');
-    const [sortOrder, setSortOrder] = React.useState('newest'); // 'newest', 'oldest', 'popular'
+    const [sortOrder, setSortOrder] = React.useState('newest');
+    const [isRefreshing, setIsRefreshing] = React.useState(false);
     
     // Update selected suggestion when suggestions change
     React.useEffect(() => {
@@ -42,7 +44,8 @@ function AdminDashboard({ admin, onLogout, suggestions, onUpdateStatus, onAddRes
         return s.status === activeTab;
     }).filter(s => 
         s.content.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        s.category.toLowerCase().includes(searchTerm.toLowerCase())
+        s.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (s.student_id && s.student_id.toLowerCase().includes(searchTerm.toLowerCase()))
     ));
     
     const stats = {
@@ -56,10 +59,10 @@ function AdminDashboard({ admin, onLogout, suggestions, onUpdateStatus, onAddRes
     };
     
     const tabs = [
-        { id: 'all', label: 'All', count: stats.total, icon: 'fas fa-list' },
+        { id: 'all', label: 'All Suggestions', count: stats.total, icon: 'fas fa-list' },
         { id: 'pending', label: 'Pending', count: stats.pending, icon: 'fas fa-clock' },
-        { id: 'in-progress', label: 'In Progress', count: stats.inProgress, icon: 'fas fa-sync' },
-        { id: 'completed', label: 'Completed', count: stats.completed, icon: 'fas fa-check' },
+        { id: 'in-progress', label: 'In Progress', count: stats.inProgress, icon: 'fas fa-sync-alt' },
+        { id: 'completed', label: 'Completed', count: stats.completed, icon: 'fas fa-check-circle' },
         { id: 'urgent', label: 'Urgent', count: stats.urgent, icon: 'fas fa-exclamation-triangle' },
         { id: 'private', label: 'Private', count: stats.private, icon: 'fas fa-lock' },
         { id: 'with-responses', label: 'With Responses', count: stats.withResponses, icon: 'fas fa-reply' }
@@ -70,7 +73,6 @@ function AdminDashboard({ admin, onLogout, suggestions, onUpdateStatus, onAddRes
             await onAddResponse(selectedSuggestion.id, responseText);
             setResponseText('');
             setShowResponseForm(false);
-            notificationManager.show('Response added successfully!', 'success');
         }
     };
     
@@ -79,22 +81,31 @@ function AdminDashboard({ admin, onLogout, suggestions, onUpdateStatus, onAddRes
             await onAddNote(selectedSuggestion.id, noteText, admin.username);
             setNoteText('');
             setShowNoteForm(false);
-            notificationManager.show('Note added successfully!', 'success');
         }
     };
 
     const handleDeleteSuggestion = async () => {
         if (selectedSuggestion && window.confirm('Are you sure you want to delete this suggestion? This action cannot be undone.')) {
-            await onDeleteSuggestion(selectedSuggestion.id);
-            setSelectedSuggestion(null);
+            try {
+                await onDeleteSuggestion(selectedSuggestion.id);
+                setSelectedSuggestion(null);
+            } catch (error) {
+                console.error('Delete error:', error);
+            }
         }
+    };
+
+    const handleRefresh = async () => {
+        setIsRefreshing(true);
+        await onRefresh();
+        setIsRefreshing(false);
     };
     
     return React.createElement('div', { className: 'fade-in' },
         React.createElement('div', { className: 'container' },
             React.createElement('div', { className: 'admin-layout' },
-                // Sidebar
-                React.createElement('div', { className: 'admin-sidebar card-glow' },
+                // Enhanced Sidebar
+                React.createElement('div', { className: 'admin-sidebar card card-glow' },
                     React.createElement('div', { className: 'mb-8' },
                         React.createElement('div', { 
                             className: 'flex-center mb-4',
@@ -102,8 +113,9 @@ function AdminDashboard({ admin, onLogout, suggestions, onUpdateStatus, onAddRes
                                 width: '80px', 
                                 height: '80px', 
                                 borderRadius: '50%',
-                                background: 'var(--gradient-secondary)',
-                                margin: '0 auto'
+                                background: 'var(--gradient-primary)',
+                                margin: '0 auto',
+                                boxShadow: 'var(--shadow-lg)'
                             } 
                         },
                             React.createElement('i', { 
@@ -133,47 +145,103 @@ function AdminDashboard({ admin, onLogout, suggestions, onUpdateStatus, onAddRes
                     
                     React.createElement('div', { className: 'stats-grid', style: { gridTemplateColumns: '1fr', gap: '1rem' } },
                         [
-                            { value: stats.total, label: 'Total', color: 'var(--primary-500)' },
-                            { value: stats.pending, label: 'Pending', color: 'var(--warning-500)' },
-                            { value: stats.urgent, label: 'Urgent', color: 'var(--error-500)' }
+                            { value: stats.total, label: 'Total', color: 'var(--primary-500)', icon: 'fas fa-inbox' },
+                            { value: stats.pending, label: 'Pending', color: 'var(--warning-500)', icon: 'fas fa-clock' },
+                            { value: stats.urgent, label: 'Urgent', color: 'var(--error-500)', icon: 'fas fa-exclamation-triangle' }
                         ].map((stat, index) =>
                             React.createElement('div', {
                                 key: index,
-                                className: 'stat-card',
-                                style: { padding: '1.5rem' }
+                                className: 'stat-card hover-lift',
+                                style: { 
+                                    padding: '1.5rem',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    textAlign: 'center'
+                                }
                             },
+                                // Number on top
                                 React.createElement('div', { 
                                     className: 'stat-number',
-                                    style: { fontSize: '2.5rem', color: stat.color }
+                                    style: { 
+                                        fontSize: '2.5rem', 
+                                        color: stat.color,
+                                        marginBottom: '0.5rem'
+                                    }
                                 }, stat.value),
+                                
+                                // Icon and label below
                                 React.createElement('div', { 
                                     style: { 
-                                        color: 'var(--text-secondary)', 
-                                        fontSize: '0.9rem',
-                                        fontWeight: '600'
-                                    } 
-                                }, stat.label)
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        alignItems: 'center',
+                                        gap: '0.5rem'
+                                    }
+                                },
+                                    React.createElement('i', { 
+                                        className: stat.icon,
+                                        style: { fontSize: '1.5rem', color: stat.color }
+                                    }),
+                                    React.createElement('div', { 
+                                        style: { 
+                                            color: 'var(--text-secondary)', 
+                                            fontSize: '0.9rem',
+                                            fontWeight: '600'
+                                        } 
+                                    }, stat.label)
+                                )
                             )
                         )
                     ),
                     
-                    React.createElement('button', { 
-                        onClick: onLogout,
-                        className: 'btn btn-secondary w-full mt-6'
-                    }, 
-                        React.createElement('i', { className: 'fas fa-sign-out-alt', style: { marginRight: '0.5rem' } }),
-                        'Logout'
+                    React.createElement('div', { className: 'flex gap-2 mt-6' },
+                        React.createElement('button', { 
+                            onClick: handleRefresh,
+                            className: 'btn btn-secondary btn-sm flex-1',
+                            disabled: isRefreshing
+                        },
+                            isRefreshing ?
+                                React.createElement(React.Fragment, null,
+                                    React.createElement('div', { 
+                                        className: 'spinner',
+                                        style: { 
+                                            width: '14px', 
+                                            height: '14px', 
+                                            border: '2px solid transparent', 
+                                            borderTop: '2px solid currentColor', 
+                                            borderRadius: '50%',
+                                            marginRight: '0.5rem'
+                                        } 
+                                    }),
+                                    'Refreshing...'
+                                )
+                            :
+                                React.createElement(React.Fragment, null,
+                                    React.createElement('i', { className: 'fas fa-sync-alt', style: { marginRight: '0.5rem' } }),
+                                    'Refresh'
+                                )
+                        ),
+                        
+                        React.createElement('button', { 
+                            onClick: onLogout,
+                            className: 'btn btn-secondary btn-sm flex-1'
+                        }, 
+                            React.createElement('i', { className: 'fas fa-sign-out-alt', style: { marginRight: '0.5rem' } }),
+                            'Logout'
+                        )
                     )
                 ),
                 
-                // Main Content
-                React.createElement('div', { className: 'admin-content card-glow' },
+                // Enhanced Main Content
+                React.createElement('div', { className: 'admin-content card card-glow' },
                     React.createElement('div', { className: 'flex-between mb-6 flex-wrap gap-4' },
                         React.createElement('h1', { 
                             style: { 
                                 fontSize: '2rem', 
                                 fontWeight: '800',
-                                background: 'var(--gradient-secondary)',
+                                background: 'var(--gradient-primary)',
                                 WebkitBackgroundClip: 'text',
                                 WebkitTextFillColor: 'transparent',
                                 backgroundClip: 'text'
@@ -192,22 +260,32 @@ function AdminDashboard({ admin, onLogout, suggestions, onUpdateStatus, onAddRes
                         )
                     ),
 
-                    // Sorting Controls
-                    React.createElement('div', { className: 'flex gap-2 mb-4' },
+                    // Enhanced Sorting Controls
+                    React.createElement('div', { className: 'flex gap-2 mb-4 flex-wrap' },
                         React.createElement('button', {
                             className: 'btn btn-sm ' + (sortOrder === 'newest' ? 'btn-primary' : 'btn-secondary'),
                             onClick: () => setSortOrder('newest')
-                        }, 'Newest'),
+                        }, 
+                            React.createElement('i', { className: 'fas fa-sort-amount-down', style: { marginRight: '0.5rem' } }),
+                            'Newest'
+                        ),
                         React.createElement('button', {
                             className: 'btn btn-sm ' + (sortOrder === 'oldest' ? 'btn-primary' : 'btn-secondary'),
                             onClick: () => setSortOrder('oldest')
-                        }, 'Oldest'),
+                        }, 
+                            React.createElement('i', { className: 'fas fa-sort-amount-up', style: { marginRight: '0.5rem' } }),
+                            'Oldest'
+                        ),
                         React.createElement('button', {
                             className: 'btn btn-sm ' + (sortOrder === 'popular' ? 'btn-primary' : 'btn-secondary'),
                             onClick: () => setSortOrder('popular')
-                        }, 'Most Popular')
+                        }, 
+                            React.createElement('i', { className: 'fas fa-fire', style: { marginRight: '0.5rem' } }),
+                            'Most Popular'
+                        )
                     ),
                     
+                    // Enhanced Tabs with proper text centering
                     React.createElement('div', { className: 'tabs mb-8' },
                         tabs.map(tab =>
                             React.createElement('div', {
@@ -215,25 +293,42 @@ function AdminDashboard({ admin, onLogout, suggestions, onUpdateStatus, onAddRes
                                 className: 'tab ' + (activeTab === tab.id ? 'active' : ''),
                                 onClick: () => setActiveTab(tab.id)
                             }, 
-                                React.createElement('i', { className: tab.icon, style: { marginRight: '0.5rem' } }),
-                                tab.label + ' (' + tab.count + ')'
+                                React.createElement('div', { className: 'tab-text' },
+                                    React.createElement('i', { className: tab.icon, style: { marginRight: '0.5rem' } }),
+                                    React.createElement('span', null, tab.label),
+                                    React.createElement('span', { 
+                                        className: 'badge badge-sm',
+                                        style: { 
+                                            marginLeft: '0.5rem',
+                                            background: activeTab === tab.id ? 'rgba(255,255,255,0.2)' : 'var(--bg-primary)',
+                                            color: activeTab === tab.id ? 'white' : 'var(--text-primary)'
+                                        }
+                                    }, tab.count)
+                                )
                             )
                         )
                     ),
                     
                     React.createElement('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem', minHeight: '500px' } },
-                        // Suggestions List
+                        // Enhanced Suggestions List
                         React.createElement('div', null,
                             React.createElement('h3', { 
                                 style: { 
                                     marginBottom: '1.5rem', 
                                     fontSize: '1.5rem', 
                                     fontWeight: '600',
-                                    color: 'var(--text-primary)'
+                                    color: 'var(--text-primary)',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '0.5rem'
                                 } 
                             }, 
-                                React.createElement('i', { className: 'fas fa-list', style: { marginRight: '0.5rem' } }),
-                                'Suggestions (' + filteredSuggestions.length + ')'
+                                React.createElement('i', { className: 'fas fa-list' }),
+                                'Suggestions',
+                                React.createElement('span', { 
+                                    className: 'badge badge-primary',
+                                    style: { marginLeft: '0.5rem' }
+                                }, filteredSuggestions.length)
                             ),
                             
                             React.createElement('div', { 
@@ -274,7 +369,7 @@ function AdminDashboard({ admin, onLogout, suggestions, onUpdateStatus, onAddRes
                                                     }, 
                                                         React.createElement('i', { 
                                                             className: 'fas fa-' + (suggestion.status === 'pending' ? 'clock' : 
-                                                                      suggestion.status === 'in-progress' ? 'sync' : 'check'),
+                                                                          suggestion.status === 'in-progress' ? 'sync' : 'check'),
                                                             style: { marginRight: '0.25rem' }
                                                         }),
                                                         suggestion.status.replace('-', ' ')
@@ -356,9 +451,9 @@ function AdminDashboard({ admin, onLogout, suggestions, onUpdateStatus, onAddRes
                             )
                         ),
                         
-                        // Suggestion Details & Actions
+                        // Enhanced Suggestion Details & Actions
                         selectedSuggestion ? 
-                            React.createElement('div', { className: 'card p-6' },
+                            React.createElement('div', { className: 'card p-6 hover-lift' },
                                 React.createElement('h3', { 
                                     style: { 
                                         marginBottom: '1.5rem', 
@@ -429,7 +524,7 @@ function AdminDashboard({ admin, onLogout, suggestions, onUpdateStatus, onAddRes
                                     )
                                 ),
                                 
-                                // Status Actions
+                                // Enhanced Status Actions
                                 React.createElement('div', { style: { marginBottom: '2rem' } },
                                     React.createElement('h4', { 
                                         style: { 
@@ -440,7 +535,7 @@ function AdminDashboard({ admin, onLogout, suggestions, onUpdateStatus, onAddRes
                                             gap: '0.5rem'
                                         } 
                                     },
-                                        React.createElement('i', { className: 'fas fa-sync' }),
+                                        React.createElement('i', { className: 'fas fa-sync-alt' }),
                                         'Update Status'
                                     ),
                                     React.createElement('div', { className: 'flex gap-2', style: { flexWrap: 'wrap' } },
@@ -464,7 +559,7 @@ function AdminDashboard({ admin, onLogout, suggestions, onUpdateStatus, onAddRes
                                     )
                                 ),
                                 
-                                // Internal Notes (Only visible to the admin who created them)
+                                // Enhanced Internal Notes
                                 React.createElement('div', { style: { marginBottom: '2rem' } },
                                     React.createElement('h4', { 
                                         style: { 
@@ -555,7 +650,7 @@ function AdminDashboard({ admin, onLogout, suggestions, onUpdateStatus, onAddRes
                                         )
                                 ),
                                 
-                                // Response Form
+                                // Enhanced Response Form
                                 React.createElement('div', null,
                                     React.createElement('h4', { 
                                         style: { 
@@ -633,11 +728,11 @@ function AdminDashboard({ admin, onLogout, suggestions, onUpdateStatus, onAddRes
                                         )
                                 ),
 
-                                // Delete Button
+                                // Enhanced Delete Button
                                 React.createElement('div', { style: { marginTop: '2rem' } },
                                     React.createElement('button', {
                                         onClick: handleDeleteSuggestion,
-                                        className: 'btn btn-error'
+                                        className: 'btn btn-error hover-lift'
                                     },
                                         React.createElement('i', { className: 'fas fa-trash', style: { marginRight: '0.5rem' } }),
                                         'Delete Suggestion'
@@ -645,7 +740,7 @@ function AdminDashboard({ admin, onLogout, suggestions, onUpdateStatus, onAddRes
                                 )
                             )
                         :
-                            React.createElement('div', { className: 'card p-8 text-center' },
+                            React.createElement('div', { className: 'card p-8 text-center hover-lift' },
                                 React.createElement('i', { 
                                     className: 'fas fa-mouse-pointer',
                                     style: { fontSize: '3rem', color: 'var(--text-muted)', marginBottom: '1rem', opacity: 0.5 }

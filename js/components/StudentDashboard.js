@@ -1,6 +1,6 @@
-// Student Dashboard Component
-function StudentDashboard({ studentId, suggestions, onPageChange, onUpvote }) {
-    const [sortOrder, setSortOrder] = React.useState('newest'); // 'newest', 'oldest', 'popular'
+// Enhanced Student Dashboard Component
+function StudentDashboard({ studentId, suggestions, onPageChange, onUpvote, onDeleteSuggestion }) {
+    const [sortOrder, setSortOrder] = React.useState('newest');
     
     // Sort suggestions based on sort order
     const getSortedSuggestions = (suggestionsList) => {
@@ -21,7 +21,7 @@ function StudentDashboard({ studentId, suggestions, onPageChange, onUpvote }) {
     
     return React.createElement('div', { className: 'fade-in' },
         React.createElement('div', { className: 'container' },
-            React.createElement('div', { className: 'card p-8 mb-8 card-glow' },
+            React.createElement('div', { className: 'card p-8 mb-8 card-glow backdrop-glass' },
                 React.createElement('div', { className: 'flex-between flex-wrap gap-4' },
                     React.createElement('div', null,
                         React.createElement('h1', { 
@@ -50,7 +50,7 @@ function StudentDashboard({ studentId, suggestions, onPageChange, onUpvote }) {
                     ),
                     
                     React.createElement('button', {
-                        className: 'btn btn-primary btn-lg pulse',
+                        className: 'btn btn-primary btn-lg hover-lift pulse',
                         onClick: () => onPageChange('submit-suggestion')
                     }, 
                         React.createElement('i', { className: 'fas fa-plus', style: { marginRight: '0.5rem' } }),
@@ -59,7 +59,7 @@ function StudentDashboard({ studentId, suggestions, onPageChange, onUpvote }) {
                 )
             ),
 
-            // Sorting Controls
+            // Enhanced Sorting Controls
             React.createElement('div', { className: 'flex gap-2 mb-6' },
                 React.createElement('button', {
                     className: 'btn btn-sm ' + (sortOrder === 'newest' ? 'btn-primary' : 'btn-secondary'),
@@ -82,14 +82,16 @@ function StudentDashboard({ studentId, suggestions, onPageChange, onUpvote }) {
                             key: suggestion.id,
                             suggestion: suggestion,
                             onUpvote: onUpvote,
+                            onDeleteSuggestion: onDeleteSuggestion,
                             studentId: studentId,
                             animationDelay: index * 0.1,
-                            showStudentId: true // Show student ID since it's their own dashboard
+                            showStudentId: true,
+                            showDelete: true
                         })
                     )
                 )
             : 
-                React.createElement('div', { className: 'card p-12 text-center card-glow' },
+                React.createElement('div', { className: 'card p-12 text-center card-glow backdrop-glass' },
                     React.createElement('div', { 
                         className: 'flex-center mb-6',
                         style: { 
@@ -124,7 +126,7 @@ function StudentDashboard({ studentId, suggestions, onPageChange, onUpvote }) {
                         } 
                     }, 'Start by sharing your first suggestion and make your voice heard in our community!'),
                     React.createElement('button', {
-                        className: 'btn btn-primary btn-lg',
+                        className: 'btn btn-primary btn-lg hover-lift',
                         onClick: () => onPageChange('submit-suggestion')
                     }, 
                         React.createElement('i', { className: 'fas fa-rocket', style: { marginRight: '0.5rem' } }),

@@ -1,4 +1,4 @@
-// Data Storage
+// Enhanced Data Storage
 const storage = {
     getStudentId() {
         return localStorage.getItem('anomsender_student_id');
